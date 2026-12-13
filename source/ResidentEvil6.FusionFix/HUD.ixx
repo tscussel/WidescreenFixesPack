@@ -264,6 +264,11 @@ namespace
         // x points to the drawing function's own argument; the GUI unit is its first argument, two slots before
         const bool menu = bMenuText || IsMenuUnit(*(void**)((uintptr_t)x - 8));
         int32_t offset = menu ? GetHudOffset() : bSubtitlesNow ? 0 : GetAnchoredHudOffset(layoutX);
+        // Tela dividida cima/baixo: o proprio jogo ja centraliza o elemento na faixa do jogador (medido no log: um
+        // elemento central cai no centro da faixa antes deste deslocamento), entao somar o deslocamento de novo
+        // empurrava a HUD, a mira e a mascara da luneta para o lado direito.
+        if (IsSplitScreenActive() && !IsSplitScreenVertical())
+            offset = 0;
         if (bMenuText) keepAspect = 1;
         bSubtitlesNow = false;
 
