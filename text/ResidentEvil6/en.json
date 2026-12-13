@@ -61,7 +61,7 @@
   "menu.show": "Press to show",
   "menu.settingsfilehelp": "Shows the settings file in File Explorer",
   "menu.gamepreset": "Game-wide preset",
-  "menu.plugins": "Plugins *EN*",
+  "menu.plugins": "Plugins",
   "menu.restoredefaults": "Restore defaults",
   "menu.restoredefaultshelp": "Sets the settings of this page to their defaults.",
   "menu.restartwarning": "Restart the game to apply changes.",
