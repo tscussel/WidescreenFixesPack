@@ -3,6 +3,11 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <atomic>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <mutex>
+#include <string>
 #include <unordered_map>
 
 export module HUD;
@@ -194,6 +199,58 @@ namespace
         return known.emplace(vtable, menu).first->second;
     }
 
+    // DIAGNOSTICO TEMPORARIO: grava em RE6_hudlog.txt (pasta do jogo) cada elemento da HUD desenhado
+    std::mutex hudLogMutex;
+    std::map<std::string, int> hudLogCounts;
+    FILE* hudLogFile = nullptr;
+    int32_t hudLogState[8] = {};
+
+    void HudLogLine(const char* line)
+    {
+        if (!hudLogFile)
+        {
+            fopen_s(&hudLogFile, "RE6_hudlog.txt", "a");
+            if (!hudLogFile)
+                return;
+            fputs("=== log iniciado (build diagnostico) ===\n", hudLogFile);
+        }
+        fputs(line, hudLogFile);
+        fflush(hudLogFile);
+    }
+
+    void HudLogSprite(void* unit, int sprite, int32_t inX, int32_t inY, int32_t outX, int32_t outY, uint16_t keepAspect, int32_t offset)
+    {
+        std::lock_guard<std::mutex> lock(hudLogMutex);
+        char buf[640];
+        const bool split = IsSplitScreenActive();
+        const int32_t state[8] = { GetResX(), GetResY(), SplitScreen::GetNativeResX(), SplitScreen::GetNativeResY(),
+            SplitScreen::GetCurrentResX(), SplitScreen::GetCurrentResY(), IsSplitScreenVertical() ? 1 : 0, split ? 1 : 0 };
+        if (std::memcmp(state, hudLogState, sizeof(state)) != 0)
+        {
+            std::memcpy(hudLogState, state, sizeof(state));
+            std::snprintf(buf, sizeof(buf), "[estado] tela=%dx%d nativo=%dx%d atual=%dx%d lado_a_lado=%d tela_dividida=%d\n",
+                state[0], state[1], state[2], state[3], state[4], state[5], state[6], state[7]);
+            HudLogLine(buf);
+            if (split)
+            {
+                const auto v0 = GetPlayerViewport(0);
+                const auto v1 = GetPlayerViewport(1);
+                std::snprintf(buf, sizeof(buf), "[viewports] j1=(%d,%d,%d,%d) j2=(%d,%d,%d,%d)\n",
+                    v0[0], v0[1], v0[2], v0[3], v1[0], v1[1], v1[2], v1[3]);
+                HudLogLine(buf);
+            }
+        }
+
+        const char* name = unit ? GetUnitName(unit) : nullptr;
+        const std::string key = std::string(name ? name : "?") + (split ? "|split" : "|normal");
+        if (++hudLogCounts[key] > 40)
+            return;
+        const float* f = reinterpret_cast<const float*>(sprite);
+        std::snprintf(buf, sizeof(buf), "%llu %s in=(%d,%d) out=(%d,%d) offset=%d keep=%u f12=%.1f w16=%.1f f20=%.1f\n",
+            (unsigned long long)GetTickCount64(), key.c_str(), inX, inY, outX, outY, offset, (unsigned)keepAspect, f[3], f[4], f[5]);
+        HudLogLine(buf);
+    }
+
     // HudScale(x, y, sprite, keepAspect): places a HUD sprite
     void(__stdcall* HudScale)(int32_t* x, int32_t* y, int sprite, uint16_t keepAspect) = nullptr;
     void __stdcall HudScaleHook(int32_t* x, int32_t* y, int sprite, uint16_t keepAspect)
@@ -210,9 +267,11 @@ namespace
         if (bMenuText) keepAspect = 1;
         bSubtitlesNow = false;
 
+        const int32_t logInX = *x, logInY = *y;
         HudScale(x, y, sprite, keepAspect);
         *x += offset;
         *y += GetHudOffsetY();
+        HudLogSprite(*(void**)((uintptr_t)x - 8), sprite, logInX, logInY, *x, *y, keepAspect, offset);
     }
 }
 
