@@ -21,8 +21,14 @@ jobs:
         run: premake5.bat
 
       - name: Compilar ResidentEvil6.FusionFix (Release / Win32)
-        shell: cmd
-        run: msbuild build\Win32.WidescreenFixesPack.sln /t:ResidentEvil6_FusionFix /p:Configuration=Release /p:Platform=Win32 /m /v:m
+        shell: pwsh
+        run: |
+          Write-Host "Arquivos gerados em build:"
+          Get-ChildItem build -Filter "*.sln*" | ForEach-Object { Write-Host $_.FullName }
+          $sln = Get-ChildItem build -Filter "Win32.WidescreenFixesPack.sln*" | Select-Object -First 1
+          if (-not $sln) { throw "Solucao Win32.WidescreenFixesPack nao foi gerada pelo premake" }
+          msbuild $sln.FullName /t:ResidentEvil6_FusionFix /p:Configuration=Release /p:Platform=Win32 /p:PostBuildEventUseInBuild=false "/p:SolutionDir=$PWD/build/" /m /v:m
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Enviar o .asi compilado
         uses: actions/upload-artifact@v4
