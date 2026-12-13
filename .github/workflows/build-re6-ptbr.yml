@@ -23,11 +23,14 @@ jobs:
       - name: Compilar ResidentEvil6.FusionFix (Release / Win32)
         shell: pwsh
         run: |
-          Write-Host "Arquivos gerados em build:"
-          Get-ChildItem build -Filter "*.sln*" | ForEach-Object { Write-Host $_.FullName }
-          $sln = Get-ChildItem build -Filter "Win32.WidescreenFixesPack.sln*" | Select-Object -First 1
-          if (-not $sln) { throw "Solucao Win32.WidescreenFixesPack nao foi gerada pelo premake" }
-          msbuild $sln.FullName /t:ResidentEvil6_FusionFix /p:Configuration=Release /p:Platform=Win32 /p:PostBuildEventUseInBuild=false "/p:SolutionDir=$PWD/build/" /m /v:m
+          Write-Host "Projetos gerados em build:"
+          Get-ChildItem build -Filter "*.vcxproj" | Where-Object { $_.Name -match "ResidentEvil6|AsiSettings|ReleaseDependencies" } | ForEach-Object { Write-Host $_.Name }
+          $common = @("/p:Configuration=Release", "/p:Platform=Win32", "/p:PostBuildEventUseInBuild=false", "/p:SolutionDir=$PWD/build/", "/m", "/v:m")
+          Write-Host "1/2 Validador de configuracoes"
+          msbuild build/AsiSettingsValidator.vcxproj @common
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "2/2 ResidentEvil6.FusionFix"
+          msbuild build/ResidentEvil6.FusionFix.vcxproj @common
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Enviar o .asi compilado
