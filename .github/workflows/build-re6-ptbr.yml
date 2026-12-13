@@ -1,0 +1,40 @@
+name: Compilar RE6 FusionFix PT-BR
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Preparar MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Gerar solucao (premake)
+        shell: cmd
+        run: premake5.bat
+
+      - name: Compilar ResidentEvil6.FusionFix (Release / Win32)
+        shell: cmd
+        run: msbuild build\Win32.WidescreenFixesPack.sln /t:ResidentEvil6_FusionFix /p:Configuration=Release /p:Platform=Win32 /m /v:m
+
+      - name: Enviar o .asi compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResidentEvil6.FusionFix-PTBR
+          path: data/ResidentEvil6.FusionFix/scripts/ResidentEvil6.FusionFix.asi
+          if-no-files-found: error
+
+      - name: Enviar log de erros (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-de-erro
+          path: build/log/
+          if-no-files-found: ignore
