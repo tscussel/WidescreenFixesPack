@@ -337,6 +337,10 @@
         {
           "value": "es",
           "label": "Español"
+        },
+        {
+          "value": "pt-BR",
+          "label": "Portugues (BR)"
         }
       ],
       "label": "@textlanguage",

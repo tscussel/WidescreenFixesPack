@@ -214,6 +214,7 @@ export namespace RE6Menu
             case LANG_FRENCH: return "fr";
             case LANG_ITALIAN: return "it";
             case LANG_SPANISH: return "es";
+            case LANG_PORTUGUESE: return "pt-BR";
             default: return "en";
             }
         }
